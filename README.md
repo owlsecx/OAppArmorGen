@@ -1,61 +1,143 @@
-# 🦉 OAppArmorGen
+<h1 align="center">🦉 OAppArmorGen</h1>
+
+<p align="center"><b>AppArmor Profile Studio</b><br/>
+generate · harden · lint — from templates, from ELF binaries, or from your own profile text</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0c10?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Category-Security-blue?style=flat-square"/>
-  <img src="https://img.shields.io/badge/License-Proprietary-orange?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Part%20of-OwlSec%20Toolkit-7b5ea7?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Version-1.0-cyan?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-OHarden-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Go-1.22%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Deps-stdlib%20only-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
-> **OAppArmorGen** — part of the OwlSec Toolkit.
+<p align="center">
+  <a href="https://github.com/owlsecx/OAppArmorGen/releases/tag/v1.0"><b>⬇️ Download v1.0</b></a> ·
+  <a href="https://owlsec.org"><b>owlsec.org</b></a>
+</p>
 
 ---
 
-> ⚠️ **AUTHORISED USE ONLY** — Use only on systems you own or have explicit written permission to test. Unauthorised use is illegal.
+> ⚠️ **AUTHORISED USE ONLY** — Generate and lint profiles only for systems you administer or are authorised to harden. Unauthorised use is illegal.
 
 ---
 
 ## 📌 Overview
 
-OAppArmorGen helps you write and review AppArmor profiles. It builds profiles in correct AppArmor 3.x syntax from ready-made templates or by inspecting an ELF binary's interpreter and linked libraries. Its linter grades existing profiles and flags dangerous capabilities, overly broad rules and unconfined transitions.
+> 🔓 **OAppArmorGen is fully open source.** The complete source code is published in this
+> repository under the GNU GPL-3.0. Nothing is hidden: read it, build it, audit it.
+
+OAppArmorGen is an AppArmor profile generator and linter written in pure Go. It builds a sane starting profile in seconds — from one of seven templates (`minimal`, `cli`, `network-service`, `python`, `systemd-daemon`, `container`, `strict`) or straight from a binary's ELF (interpreter and shared-library needs) — then grades any profile you feed back, flagging over-broad globs, `Ux` escapes, dangerous capabilities and missing deny rules (exit `3` on HIGH/CRITICAL, so it gates CI). It can pair the profile with a systemd hardening snippet and export reports as txt / JSON / Markdown / CSV / SARIF. One static binary, standard library only.
+
+---
+
+## 💭 Why I built this
+
+Writing AppArmor profiles by hand is a slog, and the profiles people copy off the internet are either wide open or so tight the app won't start. I wanted something that hands me a sane starting point in seconds — picked from a template or read straight out of the binary's ELF — and then grades what I wrote back. OAppArmorGen is that: a single static Go binary, no abstractions library on the host required.
+
+— Khaled.s.Haddad
+
+---
 
 ---
 
 ## ✨ Features
 
-- Profile builder with AppArmor 3.x syntax: abi, includes, capabilities, network, owner/deny path rules, signal/ptrace/unix and rlimits
-- Templates: minimal, cli, network-service, python, systemd-daemon, container and strict
-- Generates a profile from an ELF binary by mapping its interpreter and NEEDED libraries to abstraction includes
-- Linter with a hardening grade: dangerous capabilities, complain mode, broad globs, missing denies on sensitive paths, Ux/ix risks
-- Optional systemd unit hardening snippet and a capability / exec-mode reference
-- Reports in TXT / JSON / Markdown / CSV / SARIF; --lint exits with code 3 on HIGH/CRITICAL findings
+- **Templates** — `minimal`, `cli`, `network-service`, `python`, `systemd-daemon`, `container`, `strict`
+- **From a binary** — inspects an ELF, pulls interpreter and shared-library needs, writes a matching profile
+- **Linter** — scores a profile and flags over-broad globs, `Ux` escapes, dangerous caps, missing deny rules (exit 3 on HIGH/CRITICAL, so it gates CI)
+- **systemd snippet** — optional hardening directives to pair with the profile
+- **Capability reference** — `--caps` lists the high-risk capabilities and why they matter
+- **Reports** — print or save as `.json` / `.md` / `.csv` / `.sarif`
 
 ---
 
 ## ⚙️ Requirements
 
 - **Linux**
-- **No Python installation needed** — runs as a standalone executable
+- From source: Go 1.22 or newer (standard library only)
+
+---
+
+## 📥 Install / Download
+
+**Prebuilt Linux x86-64 binary** — download `OAppArmorGen` from the
+[v1.0 release](https://github.com/owlsecx/OAppArmorGen/releases/tag/v1.0):
+
+```bash
+chmod +x OAppArmorGen
+./OAppArmorGen
+```
+
+**From source:**
+
+```bash
+git clone https://github.com/owlsecx/OAppArmorGen.git
+cd OAppArmorGen
+go build -o OAppArmorGen .
+./OAppArmorGen
+```
 
 ---
 
 ## 🚀 Usage
 
 ```bash
-./OAppArmorGen                               # interactive menu
-./OAppArmorGen --template network-service --attach /usr/sbin/mydaemon -o mydaemon.profile
-./OAppArmorGen --binary /usr/bin/myapp --systemd
-./OAppArmorGen --lint /etc/apparmor.d/usr.sbin.nginx
+OAppArmorGen                                   # interactive menu
+OAppArmorGen --template network-service --attach /usr/bin/myd --name myd
+OAppArmorGen --binary /usr/bin/myapp -o usr.bin.myapp
+OAppArmorGen --lint ./usr.bin.myapp            # exit 3 on HIGH/CRITICAL
+OAppArmorGen --template strict --json
+OAppArmorGen --caps
 ```
 
-Run `./OAppArmorGen --help` for the full list of options.
+Run with no arguments for the full interactive studio.
+
+---
+
+## 🗂️ Project layout
+
+A single Go module (`package main`), standard library only:
+
+```
+binary.go
+config.go
+lint.go
+main.go
+profile.go
+prompt.go
+report.go
+tui.go
+ui.go
+util.go
+```
+
+---
+
+## 🔍 Transparency
+
+OAppArmorGen is fully open source: the complete code is in this repository, so you can read
+exactly what it does. **No telemetry, no analytics, no licence check-in.** It uses
+only the Go standard library. Verify it yourself — read the source.
+
+Release signing, GPL compliance and vulnerability reporting:
+[**TRUST.md**](https://github.com/owlsecx/owl-os/blob/main/TRUST.md)
+
+---
+
+## 🤝 Feedback
+
+Found a bug or have an idea? Open an
+[issue](https://github.com/owlsecx/OAppArmorGen/issues). Pull requests are welcome.
 
 ---
 
 ## 📦 Part of OwlSec Toolkit
 
-This tool is part of the **OwlSec** suite — a collection of 275+ security and privacy tools.
+OAppArmorGen is part of the **OwlSec Toolkit**: 275+ original security and privacy tools,
+shipped in [Owl OS](https://github.com/owlsecx/owl-os).
 
 🔗 [owlsec.org](https://owlsec.org)
 
@@ -63,23 +145,6 @@ This tool is part of the **OwlSec** suite — a collection of 275+ security and 
 
 ## ©️ License
 
-Proprietary — © 2026 Owlsec LLC. All rights reserved.
+© 2026 Khaled.s.Haddad / Owlsec LLC
 
-*Tools are distributed as pre-built executables. Source code is proprietary.*
-
----
-
-## 🔍 Verification & Transparency
-
-This tool is closed-source. These files let you see exactly what is inside it,
-without the source:
-
-- [`SBOM.cdx.json`](SBOM.cdx.json) — CycloneDX inventory: SHA-256 of this
-  binary, the Go toolchain version it was built with, and every bundled
-  component with its exact version and license. Feed it to Grype, Trivy or
-  Dependency-Track to audit our dependencies for CVEs yourself.
-- [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) — the full license text
-  of every third-party component, extracted from this binary.
-
-Release signing, GPL compliance and vulnerability reporting:
-[**TRUST.md**](https://github.com/owlsecx/owl-os/blob/main/TRUST.md)
+Released under the [GNU General Public License v3.0](LICENSE).

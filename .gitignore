@@ -1,0 +1,6 @@
+/OAppArmorGen
+*.exe
+*.test
+*.out
+dist/
+build/
