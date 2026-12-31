@@ -6,11 +6,11 @@
 //
 //	Author  : khaled.s.haddad
 //	Website : owlsec.org
-//	Version : 1.0  — Professional Edition
+//	Version : 2.0.0  — Professional Edition
 //	License : GPL-3.0
 //	Go      : 1.21+  (standard library only)
 //
-//	Changelog v1.0
+//	Changelog v1.0.0
 //	─────────────────────────────────────────────────────────
 //	[NEW]  OWL Professional UI: cyan/magenta palette, ANSI
 //	       Shadow banner, ◈ headers, ┌─ sections, help screen
@@ -68,7 +68,7 @@ func cliUsage() {
 	u.F("-o, --out FILE", "Write the profile to a file")
 	u.H("Output")
 	u.F("--json", "Print the report as JSON")
-	u.F("--save FILE", "Save the report (.json/.md/.csv/.sarif)")
+	u.F("--save FILE", "Save as .txt .json .md .csv .sarif .html")
 	u.F("--no-color", "Disable ANSI colours")
 	u.F("--version", "Show version")
 }
@@ -165,12 +165,9 @@ func cliMain(args []string) int {
 		if name == "" && attach == "" {
 			attach = "/usr/local/bin/myapp"
 		}
-		p, err := buildTemplate(tmpl, firstNonEmpty(attach, "/usr/local/bin/"+name), mode)
+		p, err := buildNamed(tmpl, firstNonEmpty(attach, "/usr/local/bin/"+name), name, mode)
 		if err != nil {
 			return cliFail(err.Error())
-		}
-		if name != "" {
-			p.Name = name
 		}
 		return emitProfile(p, "template:"+tmpl)
 	case binPath != "":
@@ -192,6 +189,9 @@ func cliMain(args []string) int {
 			text = string(b)
 		}
 		r := lintProfile(text)
+		if r == nil {
+			return cliFinish(nil, errors.New("not graded: "+lint+" holds no AppArmor profile"), jsonOut, "")
+		}
 		r.Target = lint
 		code := cliFinish(r, nil, jsonOut, saveFile)
 		if code == 0 {

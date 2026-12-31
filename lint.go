@@ -21,6 +21,10 @@ var dangerousCaps = map[string]string{
 	"perfmon": "performance monitoring / kernel introspection",
 }
 
+// attachRe finds a profile that starts with its path instead of a name.
+var attachRe = regexp.MustCompile(`(?m)^\s*(?:/|@\{|\^)\S+.*\{`)
+
+// lintProfile returns nil if there is no profile in the text.
 func lintProfile(text string) *Report {
 	r := newReport("AppArmor Lint", "")
 	lines := strings.Split(text, "\n")
@@ -93,9 +97,12 @@ func lintProfile(text string) *Report {
 				Remediation: "Prefer Px (named profile) or Cx (child profile) so the executed program stays confined."})
 		}
 	}
+	if profiles == 0 && !attachRe.MatchString(text) {
+		return nil
+	}
 	if profiles == 0 {
 		r.AddFinding(Finding{ID: "AA-NOPROFILE", Severity: SevMedium, Title: "No 'profile' block found", Subject: "file",
-			Description: "This does not look like an AppArmor profile."})
+			Description: "The profile starts with a path only; the form with a name is clearer."})
 	}
 	if brace != 0 {
 		r.AddFinding(Finding{ID: "AA-BRACE", Severity: SevHigh, Title: fmt.Sprintf("Unbalanced braces (%+d)", brace), Subject: "file",

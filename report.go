@@ -409,6 +409,8 @@ func (r *Report) export(format string) string {
 		return r.CSV()
 	case "sarif":
 		return r.SARIF()
+	case "html":
+		return r.HTML()
 	}
 	return r.Text()
 }
@@ -423,6 +425,8 @@ func formatFromExt(path string) string {
 		return "csv"
 	case ".sarif":
 		return "sarif"
+	case ".html", ".htm":
+		return "html"
 	}
 	return "txt"
 }
@@ -594,11 +598,11 @@ func offerSaveReport(r *Report) {
 		return
 	}
 	fmt.Println()
-	opts := [][2]string{{"1", "Text      (.txt)"}, {"2", "JSON      (.json)"}, {"3", "Markdown  (.md)"}, {"4", "CSV       (.csv)"}}
+	opts := [][2]string{{"1", "Text      (.txt)"}, {"2", "JSON      (.json)"}, {"3", "Markdown  (.md)"}, {"4", "CSV       (.csv)"}, {"6", "HTML page (.html)"}}
 	if len(r.Findings) > 0 {
 		opts = append(opts, [2]string{"5", "SARIF 2.1 (.sarif) — for code-scanning dashboards"})
 	}
-	format := map[string]string{"1": "txt", "2": "json", "3": "md", "4": "csv", "5": "sarif"}[menuChoice(opts, "Format")]
+	format := map[string]string{"1": "txt", "2": "json", "3": "md", "4": "csv", "5": "sarif", "6": "html"}[menuChoice(opts, "Format")]
 	saveToLocation([]byte(r.export(format)), strings.ToLower(appName)+"_"+r.Slug()+"_"+time.Now().Format("20060102_150405")+"."+format)
 }
 

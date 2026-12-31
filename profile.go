@@ -199,12 +199,33 @@ var netIncludes = []string{"abstractions/nameservice", "abstractions/openssl", "
 
 var pythonIncludes = []string{"abstractions/base", "abstractions/python"}
 
+// NAME stands for the name of the profile, see presetRules.
 var pathPresets = map[string][]pathRule{
-	"config":  {{false, "/etc/@{PROFILE}/**", "r"}, {false, "/etc/ld.so.cache", "r"}},
-	"logs":    {{false, "/var/log/@{PROFILE}/**", "w"}, {true, "/var/log/@{PROFILE}/*.log", "rw"}},
-	"tmp":     {{true, "/tmp/**", "rw"}, {true, "@{TMPDIR}/**", "rw"}},
+	"config":  {{false, "/etc/NAME/**", "r"}, {false, "/etc/ld.so.cache", "r"}},
+	"logs":    {{false, "/var/log/NAME/**", "w"}, {true, "/var/log/NAME/*.log", "rw"}},
+	"tmp":     {{true, "/tmp/**", "rw"}, {true, "/var/tmp/**", "rw"}},
 	"crypto":  {{false, "/etc/ssl/certs/**", "r"}, {false, "/etc/ssl/openssl.cnf", "r"}, {false, "/dev/urandom", "r"}},
-	"runtime": {{true, "/run/@{PROFILE}/**", "rw"}, {false, "/run/@{PROFILE}.pid", "rwk"}},
+	"runtime": {{true, "/run/NAME/**", "rw"}, {false, "/run/NAME.pid", "rwk"}},
+}
+
+// presetRules returns the rules of a preset for one profile.
+func presetRules(key, name string) []pathRule {
+	var out []pathRule
+	for _, r := range pathPresets[key] {
+		r.Path = strings.ReplaceAll(r.Path, "NAME", pathSafe(name))
+		out = append(out, r)
+	}
+	return out
+}
+
+// pathSafe keeps what may stand in a rule without quotes.
+func pathSafe(name string) string {
+	return strings.Map(func(c rune) rune {
+		if c > 127 || !(c == '-' || c == '_' || c == '.' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
+			return '_'
+		}
+		return c
+	}, name)
 }
 
 var denyDangerous = []pathRule{
@@ -216,15 +237,21 @@ var denyDangerous = []pathRule{
 
 var templates = []string{"minimal", "cli", "network-service", "python", "systemd-daemon", "container", "strict"}
 
+// buildTemplate names the profile after the program it attaches to.
 func buildTemplate(name, attach, mode string) (*profile, error) {
+	return buildNamed(name, attach, "", mode)
+}
+
+func buildNamed(name, attach, profileName, mode string) (*profile, error) {
 	p := newProfile(filepath.Base(attach), attach, mode)
 	if n := filepath.Base(attach); n != "" && n != "." && n != "/" {
 		p.Name = n
 	}
+	if profileName != "" {
+		p.Name = profileName
+	}
 	addPreset := func(key string) {
-		for _, r := range pathPresets[key] {
-			p.Paths = append(p.Paths, r)
-		}
+		p.Paths = append(p.Paths, presetRules(key, p.Name)...)
 	}
 	denyAll := func() {
 		for _, r := range denyDangerous {

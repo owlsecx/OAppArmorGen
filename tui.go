@@ -116,7 +116,12 @@ func moduleLint(ctx context.Context) {
 	} else {
 		text = askMultiline("Paste the profile")
 	}
-	finishReport(lintProfile(text))
+	rep := lintProfile(text)
+	if rep == nil {
+		errMsg("Not graded: there is no AppArmor profile in it.")
+		return
+	}
+	finishReport(rep)
 }
 
 func moduleShow(ctx context.Context) {
@@ -153,6 +158,7 @@ func modulePresets(ctx context.Context) {
 		}
 	}
 	table([]string{"Preset", "Path", "Perms"}, rows, []string{cCyan, cWhite, cYellow})
+	hintMsg("NAME stands for the name of the profile.")
 	section("Always-denied sensitive paths")
 	for _, r := range denyDangerous {
 		kv(r.Perms, r.Path)
